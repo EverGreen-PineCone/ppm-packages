@@ -17,7 +17,7 @@ http.createServer(async (req, res) => {
   if (u === '/login/oauth/access_token') { polls++; return send(res, 200, polls < 2 ? { error: 'authorization_pending' } : { access_token: TOKEN, token_type: 'bearer' }); }
   const auth = req.headers['authorization'] === 'Bearer ' + TOKEN;
   if (!auth) return send(res, 401, { message: 'Bad credentials' });
-  if (u === '/user') return send(res, 200, { login: LOGIN, two_factor_authentication: TFA });
+  if (u === '/user') return send(res, 200, { login: LOGIN, id: 4242, two_factor_authentication: TFA });
   let mm;
   // test only: a maintainer presses Merge on a pull request that waits
   if ((mm = u.match(/^\/test\/accept\/(\d+)$/))) { git('merge', '-q', '--no-edit', 'pr' + mm[1]); prs[+mm[1] - 1].merged = true; py('tools/build_index.py'); git('add', '-A'); git('-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '-m', 'index', '--allow-empty'); return send(res, 200, {}); }
@@ -25,7 +25,7 @@ http.createServer(async (req, res) => {
   if ((mm = u.match(/^\/repos\/([^/]+)\/([^/]+)$/)) && m === 'GET') return send(res, 200, { full_name: mm[1] + '/' + mm[2] });
   if (u.match(/\/git\/ref\/heads\/main$/)) return send(res, 200, { object: { sha: git('rev-parse', 'main') } });
   if ((mm = u.match(/^\/repos\/[^/]+\/[^/]+\/git\/refs$/)) && m === 'POST') { forks[LOGIN][b.ref] = { base: b.sha, files: {} }; return send(res, 201, {}); }
-  if ((mm = u.match(/^\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/)) && m === 'PUT') { forks[LOGIN]['refs/heads/' + b.branch].files[decodeURIComponent(mm[1])] = Buffer.from(b.content, 'base64'); return send(res, 201, {}); }
+  if ((mm = u.match(/^\/repos\/[^/]+\/[^/]+\/contents\/(.+)$/)) && m === 'PUT') { for (const who of [b.author, b.committer]) if (!who || who.email !== '4242+' + LOGIN + '@users.noreply.github.com') return send(res, 400, { message: 'would show the private email address' }); forks[LOGIN]['refs/heads/' + b.branch].files[decodeURIComponent(mm[1])] = Buffer.from(b.content, 'base64'); return send(res, 201, {}); }
   if (u.match(/\/pulls$/) && m === 'POST') {
     const br = b.head.split(':')[1], f = forks[LOGIN]['refs/heads/' + br], n = prs.length + 1, bb = 'pr' + n;
     git('checkout', '-q', '-b', bb, f.base);
@@ -36,7 +36,7 @@ http.createServer(async (req, res) => {
     const v = py('tools/validate.py', '--base', f.base, '--head', bb, '--author', LOGIN);
     const pr = { number: n, merged: false, state: 'open', html_url: 'http://fake/pr/' + n };
     if (v.ok && v.out.includes('VERDICT: review')) comments[n] = [{ body: v.out }];
-    else if (v.ok) { git('merge', '-q', '--ff-only', bb); pr.merged = true; pr.state = 'closed'; py('tools/build_index.py'); git('add', '-A'); git('-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '-m', 'index', '--allow-empty'); }
+    else if (v.ok) { git('merge', '-q', '--ff-only', bb); pr.state = 'closed'; comments[n] = [{ body: 'PUBLISHED: it can be installed within a few minutes.' }]; py('tools/build_index.py'); git('add', '-A'); git('-c', 'user.name=x', '-c', 'user.email=x@x', 'commit', '-q', '-m', 'index', '--allow-empty'); }
     else { comments[n] = [{ body: v.out }]; }
     prs.push(pr); return send(res, 201, pr);
   }

@@ -111,4 +111,13 @@ R(review("update by its owner does not wait", False, next_one, "bob"))
 R(review("a maintainer's new package does not wait", False, new_lib, "alice", {"maintainers": ["Alice"]}))
 R(review("review all", True, next_one, "bob", {"review": "all"}))
 R(review("review none", False, new_lib, "alice", {"review": "none"}))
+def special(mode):
+    def setup(r):
+        write_pkg(r, "my-lib", "1.0.0", "alice", owners=["alice"]); git(r, "add", "-A")
+        git(r, "config", "core.symlinks", "false"); git(r, "config", "core.filemode", "false")
+        blob = subprocess.run(["git", "-C", r, "rev-parse", ":packages/my-lib/owners.json"], capture_output=True, text=True).stdout.strip()
+        git(r, "update-index", "--cacheinfo", "%s,%s,packages/my-lib/owners.json" % (mode, blob))
+    return setup
+R(run("a link instead of a file", False, special("120000"), contains="Only plain files"))
+R(run("an executable file", False, special("100755"), contains="Only plain files"))
 print("%d/%d passed" % (sum(results), len(results))); sys.exit(0 if all(results) else 1)

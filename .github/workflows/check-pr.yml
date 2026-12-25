@@ -1,7 +1,7 @@
-# Validates package publish pull requests, merges the good ones and rebuilds index.json.
-# SECURITY: pull_request_target may merge, therefore this must NEVER run code from the pull request.
+# Validates package publish pull requests, adds the good ones to main and rebuilds index.json.
+# SECURITY: pull_request_target may write, therefore this must NEVER run code from the pull request.
 # It checks out the main branch (trusted), fetches the pull request's commits only as git objects, and
-# validate.py reads its files with `git show` as plain data. Exactly the commit that was checked is merged
+# validate.py reads its files with `git show` as plain data. Exactly the commit that was checked is added
 # (head.sha, twice), so pushing something else in between cannot slip through.
 name: check-publish
 on:
@@ -18,8 +18,9 @@ jobs:
       PR: ${{ github.event.pull_request.number }}
       HEAD: ${{ github.event.pull_request.head.sha }}
       AUTHOR: ${{ github.event.pull_request.user.login }}
+      AUTHOR_ID: ${{ github.event.pull_request.user.id }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: main
           fetch-depth: 0
@@ -37,10 +38,11 @@ jobs:
         run: |
           test -s "$RUNNER_TEMP/result.txt" || echo "PUBLISH REJECTED: the check itself failed, try again later." > "$RUNNER_TEMP/result.txt"
           gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/result.txt"
-      - name: Merge
+          if grep -q "^PUBLISH REJECTED" "$RUNNER_TEMP/result.txt"; then gh pr close "$PR" --repo "$GITHUB_REPOSITORY"; fi
+      # GitHub starts no other workflow for a push made with this token, so the index is rebuilt in the same step
+      - name: Publish
         if: steps.validate.outputs.verdict == 'merge'
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$HEAD"
-      # GitHub starts no other workflow for a merge made with this token, so the index is rebuilt here
-      - name: Rebuild index.json
-        if: steps.validate.outputs.verdict == 'merge'
-        run: bash tools/commit_index.sh
+        run: |
+          bash tools/publish.sh "$HEAD" "$AUTHOR" "$AUTHOR_ID"
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --body "PUBLISHED: it can be installed within a few minutes."
+          gh pr close "$PR" --repo "$GITHUB_REPOSITORY"

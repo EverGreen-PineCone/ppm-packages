@@ -102,6 +102,10 @@ def validate(repo, base, head, author):
             changes.append((parts[i][0], parts[i + 1]))
     if not changes:
         return ["The pull request changes nothing."]
+    # plain files only: git can also hold links, which would point somewhere else once they are copied to main
+    for line in git.run("diff", "--no-renames", "--raw", "-z", "%s...%s" % (base, head)).split("\0"):
+        if line.startswith(":") and line.split()[1] not in ("100644", "000000"):
+            return ["Only plain files can be published (no links, no executable files)."]
 
     names = set()
     for status, path in changes:
