@@ -2,7 +2,7 @@
   "name": "PineCone packages",
   "repo": "EverGreen-PineCone/ppm-packages",
   "branch": "main",
-  "github_client_id": "Ov23liSxolvDfkwxyoUu",
+  "github_client_id": "Iv23liOYV04hozKZSobB",
   "pinecone": { "version": "0.9.0", "url": "", "notes": "" },
   "ppm": { "version": "0.9.0", "url": "", "notes": "" }
 }
