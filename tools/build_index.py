@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Rebuilds index.json (for ppm) and PACKAGES.md (for people) from packages/ (run by .github/workflows/build-index.yml after every merge).
+"""Rebuilds index.json (for ppm) and PACKAGES.md (for people) from packages/ (run by tools/publish.py, and by .github/workflows/build-index.yml after a change by hand).
 
 index.json is generated, never edited by hand: every entry comes from the immutable
 packages/<name>/<version>.json files, so the index can always be rebuilt from scratch.
@@ -75,7 +75,8 @@ def main():
         entry = {
             "description": newest.get("description", ""),
             "license": newest.get("license", ""),
-            "owners": owners,
+            "owners": [o["name"] for o in owners],
+            "owner_ids": [o["id"] for o in owners],
             "versions": {},
         }
         if newest.get("category"):

@@ -1,0 +1,35 @@
+# Checks a package that somebody sent with `ppm publish`, puts it into the list and answers in the issue.
+# SECURITY: anybody can open an issue, and this workflow may write to the list. So the issue's title and text are
+# only ever passed on as environment variables (never written into a command), and nothing from a package is ever run.
+name: publish
+on:
+  issues:
+    types: [opened]
+permissions:
+  contents: write
+  issues: write
+jobs:
+  publish:
+    if: startsWith(github.event.issue.title, 'Publish ')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - name: Check and publish
+        env:
+          BODY: ${{ github.event.issue.body }}
+          LOGIN: ${{ github.event.issue.user.login }}
+          USER_ID: ${{ github.event.issue.user.id }}
+        run: python3 -I tools/publish.py > "$RUNNER_TEMP/answer.txt"
+      - name: Answer
+        if: always()
+        run: |
+          grep -q "^PUBLISH" "$RUNNER_TEMP/answer.txt" || printf 'PUBLISH REJECTED:\n\n    - The check itself failed. Try again later.\n' > "$RUNNER_TEMP/answer.txt"
+          cat "$RUNNER_TEMP/answer.txt"
+          gh issue comment "$ISSUE" --repo "$GITHUB_REPOSITORY" --body-file "$RUNNER_TEMP/answer.txt"
+          gh issue close "$ISSUE" --repo "$GITHUB_REPOSITORY"

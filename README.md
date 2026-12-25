@@ -9,7 +9,7 @@ The public list of packages for [PineCone: The EverGreen Programming Language](h
     ppm login                      # to publish: sign in with GitHub, once
     ppm publish                    # in the folder of your package
 
-`ppm publish` opens a pull request here. Automatic checks run on it, and if they pass the package is added at once. Nobody looks at the code first.
+`ppm publish` opens an issue here that names your package. Automatic checks run on it, and if they pass the package is added at once. Nobody looks at the code first. The login can send packages in for you, but it can't change any of your own projects.
 
 - The name belongs to whoever published it first. Names that differ only in capitals or `- _ .` count as the same name.
 - A version can't be replaced. To fix a mistake, publish a new one.

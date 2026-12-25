@@ -1,4 +1,4 @@
-# Rebuilds index.json when a maintainer merges something by hand (check-pr.yml does it for automatic merges).
+# Rebuilds index.json after a change by hand (publish.yml does it for packages people send).
 name: build-index
 on:
   push:
