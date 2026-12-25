@@ -1,7 +1,7 @@
 {
   "auth": {
     "branch": "main",
-    "github_client_id": "PASTE_OAUTH_APP_CLIENT_ID_HERE",
+    "github_client_id": "Ov23liSxolvDfkwxyoUu",
     "repo": "EverGreen-PineCone/ppm-packages"
   },
   "packages": {},
