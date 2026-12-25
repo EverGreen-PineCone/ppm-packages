@@ -1,0 +1,17 @@
+# Rebuilds index.json when a maintainer merges something by hand (check-pr.yml does it for automatic merges).
+name: build-index
+on:
+  push:
+    branches: [main]
+    paths: ["packages/**", "registry.json"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: bash tools/commit_index.sh
